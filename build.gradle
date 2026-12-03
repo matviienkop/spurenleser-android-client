@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' version '8.9.2' apply false }
+
+apply plugin: 'java'
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+apply plugin: 'checkstyle'
+apply plugin: 'pmd'
+checkstyle { toolVersion = '10.21.4' }
+pmd { toolVersion = '7.10.0'; ruleSets = []; ruleSetFiles = files('config/pmd/ruleset.xml') }
+tasks.register('checkstyleSource', Checkstyle) {
+    source fileTree('app/src') { include '**/*.java' }
+    classpath = files()
+    configFile = file('config/checkstyle/checkstyle.xml')
+    reports { xml.required = true; html.required = true }
+}
+tasks.register('pmdSource', Pmd) {
+    source fileTree('app/src') { include '**/*.java' }
+    classpath = files()
+    reports { xml.required = true; html.required = true }
+}

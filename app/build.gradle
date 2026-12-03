@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+def privateConfig = new Properties()
+def privateConfigFile = new File(providers.environmentVariable('SPURTRAK_ANDROID_SECRETS_FILE')
+        .orElse(new File(System.getProperty('user.home'), '.config/spurtrak/secrets/android.properties').path).get())
+if (privateConfigFile.exists()) privateConfigFile.withInputStream { privateConfig.load(it) }
+def mapsApiKey = providers.environmentVariable('GOOGLE_MAPS_API_KEY').orElse(privateConfig.getProperty('GOOGLE_MAPS_API_KEY', '')).get()
+
+android {
+    namespace 'pl.pasha.spurtrak'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'pl.pasha.spurtrak'
+        minSdk 26
+        targetSdk 35
+        versionCode 10
+        versionName '0.9.1'
+        manifestPlaceholders = [googleMapsApiKey: mapsApiKey]
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-maps:20.1.0'
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    testImplementation 'junit:junit:4.13.2'
+}
