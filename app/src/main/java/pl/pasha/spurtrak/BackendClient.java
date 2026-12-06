@@ -53,7 +53,12 @@ final class BackendClient {
                     text = buffer.toString(StandardCharsets.UTF_8.name());
                 }
             }
-            JSONObject result = text.isEmpty() ? new JSONObject() : new JSONObject(text);
+            JSONObject result;
+            try { result = text.isEmpty() ? new JSONObject() : new JSONObject(text); }
+            catch (org.json.JSONException error) {
+                if (status >= 400) throw new Failure(status, "server_error");
+                throw error;
+            }
             if (status < 200 || status >= 300) throw new Failure(status, result.optString("error", "server_error"));
             return result;
         } finally { connection.disconnect(); }

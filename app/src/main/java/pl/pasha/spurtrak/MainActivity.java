@@ -51,7 +51,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     private SharedPreferences cache;
     private String savedOwner = "";
     private EditText owner, pin, accessKey, apn, apnUser, apnPass, server;
-    private Spinner provider, recordInterval, sendInterval;
+    private Spinner provider;
     private Switch bluetooth, roaming;
     private WebView map;
     private KeyStore keyStore;
@@ -131,12 +131,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         accessKey = field("Ключ доступа из SMS", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         unlock = button("Подтвердить доступ", () -> { String secret = accessKey.getText().toString().trim(); accessKey.setText(""); handshake(secret); });
         keyHelp = label("Для этого трекера нужен ключ доступа. Отправьте GET BLEKEY с телефона владельца на номер трекера и вставьте ключ из ответа.");
-        section("Запись маршрута", "Как часто сохранять и отправлять точки");
-        recordInterval = intervals("Сохранять положение каждые…");
-        sendInterval = intervals("Отправлять накопленные данные каждые…");
-        label("Точки накапливаются без сети и отправляются после восстановления связи.");
-        settingsButton("Сохранить", () -> save("SET RECORD_INTERVAL " + interval(recordInterval) + " SEND_INTERVAL " + interval(sendInterval)));
-
         section("Связь и интернет", "Bluetooth, SIM-карта и роуминг");
         bluetooth = toggle("Bluetooth включён");
         roaming = toggle("Мобильные данные в роуминге");
@@ -164,7 +158,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         label("HTTPS-адрес, на который плата отправляет данные и заходит за командами. Адрес сервера приложения меняется отдельно. После смены сервера может потребоваться подготовка устройства на нём.");
         content=connectionSection;
         settingsButton("Сохранить", this::saveConnection);
-        settingControls.addAll(Arrays.asList(owner, pin, recordInterval, sendInterval, bluetooth, roaming, provider, apn, apnUser, apnPass, server));
+        settingControls.addAll(Arrays.asList(owner, pin, bluetooth, roaming, provider, apn, apnUser, apnPass, server));
         settingControls.addAll(Arrays.asList(trustedPhones));
         ble = new BleClient(this,this);
         restoreSnapshot();
@@ -272,25 +266,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         } catch(Exception e) {state(e.getMessage());}
     }
     private Switch toggle(String text) { Switch view=new Switch(this);view.setText(text);view.setPadding(0,dp(10),0,dp(10));content.addView(view);return view; }
-    private Spinner intervals(String title) {
-        label(title);Spinner spinner=new Spinner(this);
-        List<String> options=new ArrayList<>();List<Integer> values=new ArrayList<>();
-        for(int seconds:ProviderCatalog.INTERVALS) {values.add(seconds);options.add(seconds<60?seconds+" сек.":(seconds/60)+" мин.");}
-        spinner.setTag(values);
-        spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options));content.addView(spinner);return spinner;
-    }
-    @SuppressWarnings("unchecked")
-    private int interval(Spinner spinner) { return ((List<Integer>)spinner.getTag()).get(spinner.getSelectedItemPosition()); }
-    @SuppressWarnings("unchecked")
-    private void setInterval(Spinner spinner,String raw) {
-        int value=Integer.parseInt(raw);List<Integer> values=(List<Integer>)spinner.getTag();
-        if(!values.contains(value)) {
-            values.add(value);
-            ArrayAdapter<String> adapter=(ArrayAdapter<String>)spinner.getAdapter();
-            adapter.add(value+" секунд · своё значение");adapter.notifyDataSetChanged();
-        }
-        spinner.setSelection(values.indexOf(value));
-    }
     private static String token(String text,int max) {
         String value=text.trim();if(value.isEmpty() || value.length()>max || !value.matches("[!-~]+")) throw new IllegalArgumentException("Проверьте поле: только латиница без пробелов, до "+max+" символов");return value;
     }
@@ -360,10 +335,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             String number=owner.getText().toString(),code=pin.getText().toString();
             restore.add(()->{owner.setText(number);pin.setText(code);});
         }
-        if(!command.contains(" RECORD_INTERVAL ") && !command.contains(" SEND_INTERVAL ")) {
-            int record=interval(recordInterval),send=interval(sendInterval);
-            restore.add(()->{setInterval(recordInterval,Integer.toString(record));setInterval(sendInterval,Integer.toString(send));});
-        }
         if(!command.matches(".* (BT|ROAMING|APN|APN_USER|APN_PASS|SERVER) .*")) {
             for(EditText field:new EditText[]{apn,apnUser,apnPass,server}) {String text=field.getText().toString();restore.add(()->field.setText(text));}
             boolean bt=bluetooth.isChecked(),roam=roaming.isChecked();
@@ -402,7 +373,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     private void applyConfig(String response) {
         Map<String,String> fields=Protocol.fields(response);refreshing=true;
         try {
-            setInterval(recordInterval,fields.get("record"));setInterval(sendInterval,fields.get("send"));
             bluetooth.setChecked("1".equals(fields.get("bt")));roaming.setChecked("1".equals(fields.get("roaming")));
             pinState.setText("1".equals(fields.get("pin_set"))?"PIN установлен. Чтобы изменить его, введите новый.":"При первой настройке задайте PIN. В остальных случаях оставьте поле пустым, чтобы сохранить прежний.");
             confirmed.setTag(fields.get("rev"));
@@ -418,7 +388,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         savedSettings.clear();
         Map<String,String> c=Protocol.fields(configReply),n=Protocol.fields(networkReply),p=Protocol.fields(phonesReply);
         savedSettings.put("OWNER",p.get("owner"));
-        savedSettings.put("RECORD_INTERVAL",c.get("record"));savedSettings.put("SEND_INTERVAL",c.get("send"));
         savedSettings.put("BT","1".equals(c.get("bt"))?"ON":"OFF");savedSettings.put("ROAMING","1".equals(c.get("roaming"))?"ON":"OFF");
         savedSettings.put("APN",n.get("apn"));savedSettings.put("APN_USER",n.get("user"));savedSettings.put("SERVER",n.get("server"));
         if(!"1".equals(n.get("pass_set"))) savedSettings.put("APN_PASS","-");
@@ -441,9 +410,6 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         EditText[] fields={owner,apn,apnUser,server,trustedPhones[0],trustedPhones[1],trustedPhones[2],trustedPhones[3]};
         for(int i=0;i<fields.length;i++){EditText field=fields[i];String value=field.getText().toString();if(!value.equals(emptyDash(savedSettings.get(names[i]))))keep.add(()->field.setText(value));}
         for(EditText field:new EditText[]{pin,apnPass}){String value=field.getText().toString();if(!value.isEmpty())keep.add(()->field.setText(value));}
-        int record=interval(recordInterval),send=interval(sendInterval);
-        if(!Integer.toString(record).equals(savedSettings.get("RECORD_INTERVAL")))keep.add(()->setInterval(recordInterval,Integer.toString(record)));
-        if(!Integer.toString(send).equals(savedSettings.get("SEND_INTERVAL")))keep.add(()->setInterval(sendInterval,Integer.toString(send)));
         boolean bt=bluetooth.isChecked(),roam=roaming.isChecked();
         if(bt!="ON".equals(savedSettings.get("BT")))keep.add(()->bluetooth.setChecked(bt));
         if(roam!="ON".equals(savedSettings.get("ROAMING")))keep.add(()->roaming.setChecked(roam));

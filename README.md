@@ -1,6 +1,8 @@
 # Spurtrak Android
 
-Native Android application 0.9.1 for the LILYGO T-SIM7000G tracker firmware 0.4.1. Android 8.0/API 26 or newer. This directory is the Android component of the Spurtrak monorepository.
+Part of [Spurtrak](https://github.com/matviienkop/spurtrak). See the project repository for architecture, hardware and links to the other components.
+
+Native Android application 0.10.2 for the LILYGO T-SIM7000G tracker. Android 8.0/API 26 or newer. This repository contains the Android client for Spurtrak.
 
 ## Features
 
@@ -80,7 +82,7 @@ Three fixed navigation tabs separate Map, Settings, and Connection. The top bann
 In 0.5.0, the **Подключение** tab introduced Google sign-in, email/password login,
 password change, and logout. Google sign-in creates an account automatically.
 The API is `https://tracker.pmat.pp.ua`; backend OAuth configuration is documented
-in `../backend/README.md`. There is no separate web frontend.
+in [the backend documentation](https://github.com/matviienkop/spurtrak-backend#readme). There is no separate web frontend.
 
 Session tokens are encrypted with an Android Keystore key separate from BLE keys,
 bound to the backend origin, and expire after 24 hours. Starting with 0.6.0, Bluetooth settings are accessible only after service sign-in. Google Play services and the corresponding Android/Web OAuth
@@ -233,3 +235,15 @@ Changing APN, roaming or server may interrupt connectivity if the new configurat
 ## Separate application and tracker settings in 0.9.1
 
 The map menu has two explicit entries. Application settings contain the map provider, application backend address and map information. Tracker settings open the selected device's configuration, including its own server address. The two addresses are labeled separately; changing either does not silently change the other.
+
+## Automatic battery policy (0.10.1)
+
+Manual recording/upload interval controls have been removed from tracker settings,
+onboarding, saved drafts and the command picker. Firmware 0.5.0 owns the fixed
+5-minute stationary cycle at 50–100%, 30-second moving samples with 2-minute uploads, and a 15-minute energy-saving cycle below 50% or with unknown voltage.
+The separate power-mode settings section is removed. The map shows
+approximate battery percentage, voltage, cycle and measurement time from the
+owner-only battery endpoint, independently of the most recent GPS fix. Missing
+battery telemetry is not displayed as 0%. The policy is implemented by firmware 0.5.0. Google account and BLE credentials survive APK upgrades.
+
+Version 0.10.2 updates onboarding text for the firmware 0.8.0 adaptive policy.

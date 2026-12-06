@@ -22,6 +22,7 @@ public final class DashboardActivity extends Activity {
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final List<JSONObject> devices = new ArrayList<>();
     private final Map<String, JSONObject> positions = new HashMap<>();
+    private final Map<String, JSONObject> batteries = new HashMap<>();
     private LinearLayout root;
     private TextView status, detail, routeTime;
     private LinearLayout routeTools;
@@ -79,7 +80,7 @@ public final class DashboardActivity extends Activity {
         ImageButton view = new ImageButton(this); view.setImageResource(drawable); view.setBackgroundResource(android.R.drawable.list_selector_background); view.setOnClickListener(v -> action.run()); parent.addView(view); return view;
     }
     private void login() {
-        generation++; loading = false; token = ""; selected = ""; routeSummary = ""; devices.clear(); positions.clear(); route = new JSONArray();
+        generation++; loading = false; token = ""; selected = ""; routeSummary = ""; devices.clear(); positions.clear(); batteries.clear(); route = new JSONArray();
         timer.removeCallbacks(refresh);
         if (account != null) { account.close(); account = null; }
         closeMap();
@@ -170,14 +171,19 @@ public final class DashboardActivity extends Activity {
             return () -> new AlertDialog.Builder(this).setTitle("Команды трекеру").setMessage(history.toString()).setPositiveButton("Новая команда",(d,w)->chooseCommand(device)).setNeutralButton("Обновить",(d,w)->commands()).setNegativeButton("Закрыть",null).show();
         });
     }
-    private void chooseCommand(String device) {
-        String[] commands={"STATUS","LOC","GET CONFIG","GET NETWORK","SET RECORD_INTERVAL","SET SEND_INTERVAL"};
-        new AlertDialog.Builder(this).setTitle("Отправить команду").setItems(new String[]{"Состояние","Последние координаты","Параметры записи","Сетевые настройки","Интервал записи","Интервал отправки"},(d,index)->{
-            if(index<4){enqueueCommand(device,commands[index]);return;}
-            LinearLayout form=column();EditText value=field(form,"Интервал в секундах",false);value.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-            new AlertDialog.Builder(this).setTitle("Изменить интервал").setView(form).setPositiveButton("Отправить",(dialog,which)->enqueueCommand(device,commands[index]+" "+value.getText().toString())).setNegativeButton("Отмена",null).show();
-        }).show();
+    private String batteryLabel(JSONObject point) {
+        if(point==null)return "";
+        JSONObject data=point.optJSONObject("data");
+        if(data==null || !data.has("battery_percent"))return "";
+        int percent=data.optInt("battery_percent",-1);
+        if(percent<0)return "\nАккумулятор: нет измерения";
+        return String.format(Locale.getDefault(),"\nАккумулятор: ≈%d%% · %.2f В · цикл %d мин.",percent,data.optInt("battery_mv")/1000.0,data.optInt("cycle_seconds")/60)+" · "+time(point.optString("recorded_at"));
     }
+    private void chooseCommand(String device) {
+        String[] commands={"STATUS","LOC","GET CONFIG","GET NETWORK"};
+        new AlertDialog.Builder(this).setTitle("Отправить команду").setItems(new String[]{"Состояние","Последние координаты","Настройки трекера","Сетевые настройки"},(d,index)->enqueueCommand(device,commands[index])).show();
+    }
+
     private void enqueueCommand(String device,String text) {
         run(session -> {api.request("POST","/v1/devices/"+encode(device)+"/commands",session,new JSONObject().put("text",text));return () -> {Toast.makeText(this,"Команда в очереди. Результат появится после связи с трекером.",Toast.LENGTH_LONG).show();commands();};});
     }
@@ -296,7 +302,7 @@ public final class DashboardActivity extends Activity {
     private String encode(String text) { return android.net.Uri.encode(text); }
     private void loadDevices(boolean fit) {
         run(session -> {
-            List<JSONObject> fetched = new ArrayList<>(); Map<String,JSONObject> points = new HashMap<>(); String after = "";
+            List<JSONObject> fetched = new ArrayList<>(); Map<String,JSONObject> points = new HashMap<>(); Map<String,JSONObject> power = new HashMap<>(); String after = "";
             do {
                 JSONObject page = api.request("GET","/v1/devices?after="+encode(after),session,null);
                 JSONArray rows = page.getJSONArray("devices");
@@ -307,9 +313,11 @@ public final class DashboardActivity extends Activity {
                 if (closed || Thread.currentThread().isInterrupted()) return () -> { };
                 try { points.put(device.getString("id"),api.request("GET","/v1/devices/"+device.getString("id")+"/position",session,null)); }
                 catch (BackendClient.Failure failure) { if (failure.status != 404) throw failure; }
+                try { power.put(device.getString("id"),api.request("GET","/v1/devices/"+device.getString("id")+"/battery",session,null)); }
+                catch (BackendClient.Failure failure) { if (failure.status != 404) throw failure; }
             }
             return () -> {
-                devices.clear(); devices.addAll(fetched); positions.clear(); positions.putAll(points);
+                devices.clear(); devices.addAll(fetched); positions.clear(); positions.putAll(points); batteries.clear(); batteries.putAll(power);
                 if (devices.stream().noneMatch(d -> d.optString("id").equals(selected))) { selected = devices.isEmpty() ? "" : devices.get(0).optString("id"); route = new JSONArray(); }
                 status.setText(devices.isEmpty() ? "Пока нет трекеров. Добавьте первый по Bluetooth." : "Трекеров: "+devices.size()+" · с координатами: "+positions.size()+" · обновлено "+DateTimeFormatter.ofPattern("HH:mm").format(LocalTime.now()));
                 selection(); if (!routeSummary.isEmpty()) status.setText(routeSummary); draw(fit);
@@ -322,7 +330,7 @@ public final class DashboardActivity extends Activity {
         JSONObject device = devices.stream().filter(d -> d.optString("id").equals(selected)).findFirst().orElse(null);
         select.setText(device == null ? "Нет трекеров" : name(device)+" ▾");
         JSONObject point = positions.get(selected);
-        detail.setText(!routeSummary.isEmpty() ? routePeriod : point == null ? "Нет координат: ожидаем первую отправку с трекера." : "Последняя точка: "+time(point.optString("recorded_at")));
+        detail.setText((!routeSummary.isEmpty() ? routePeriod : point == null ? "Нет координат: ожидаем первую отправку с трекера." : "Последняя точка: "+time(point.optString("recorded_at")))+batteryLabel(batteries.get(selected)));
         if(device!=null && !device.optString("sim_phone").isEmpty() && routeSummary.isEmpty())detail.append("\nSIM трекера: "+device.optString("sim_phone"));
     }
     private String time(String value) {

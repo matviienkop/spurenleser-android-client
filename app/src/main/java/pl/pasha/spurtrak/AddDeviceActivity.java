@@ -28,7 +28,6 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     private LinearLayout body, found;
     private TextView status;
     private EditText name,owner,pin,sim,apn,user,pass;
-    private Spinner record,upload;
     private Switch roaming;
     private Button submit;
     private String session="",id="",nonce="";
@@ -120,10 +119,6 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
         });
     }
     private String text(Map<String,String> values,String key) {String s=values.getOrDefault(key,"");return s.equals("-")?"":s;}
-    private Spinner interval(String caption,String value) {
-        label(caption,16);List<String> values=new ArrayList<>(Arrays.asList("5","10","15","30","60","120","300","600","900","1800","3600"));if(!values.contains(value))values.add(value);
-        Spinner spinner=new Spinner(this);spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values));spinner.setSelection(values.indexOf(value));body.addView(spinner);return spinner;
-    }
     private void form() {
         page("Настройка трекера");label("Устройство "+id+(setup?" · новое":" · уже настроено"),16);
         name=field("Название трекера","Мой трекер",InputType.TYPE_CLASS_TEXT);
@@ -137,7 +132,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
         pass=field("Пароль APN (пусто — сохранить прежний)","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         provider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int index,long item){if(index>0){ProviderCatalog.Profile profile=ProviderCatalog.POLAND[index];apn.setText(profile.apn());user.setText(profile.username());pass.setText(profile.password());}}});
         roaming=new Switch(this);roaming.setText("Мобильные данные в роуминге");roaming.setChecked("1".equals(config.get("roaming")));body.addView(roaming);
-        record=interval("Записывать координаты каждые, секунд",config.getOrDefault("record","10"));upload=interval("Будущий интервал отправки, секунд",config.getOrDefault("send","60"));
+        label("При заряде от 50%: в движении координаты каждые 30 сек., отправка раз в 2 мин.; на стоянке — раз в 5 мин. Ниже 50% — раз в 15 мин. При внешнем питании на стоянке — раз в 2 мин.",14);
         label("Адрес сервера приложения будет передан трекеру: "+BackendClient.BASE_URL+". Координаты появятся после выхода устройства в интернет.",14);
         submit=button("Сохранить и добавить",this::save);
         button("Вернуться к поиску",()->{if(!busy){rememberDraft();ble.disconnect();searchPage();}});
@@ -162,7 +157,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
                 commands.add("SET OWNER "+number+" PIN "+code+" BLE_KEY "+secret);
             }
             commands.add("SET APN "+apnValue+" APN_USER "+userValue+(passValue.equals("-")?"":" APN_PASS "+passValue));
-            commands.add("SET SERVER "+BackendClient.BASE_URL+" RECORD_INTERVAL "+record.getSelectedItem()+" SEND_INTERVAL "+upload.getSelectedItem()+" ROAMING "+(roaming.isChecked()?"ON":"OFF"));
+            commands.add("SET SERVER "+BackendClient.BASE_URL+" ROAMING "+(roaming.isChecked()?"ON":"OFF"));
             busy=true;enableForm(body,false);state("Проверяю доступность привязки…");
             network("/v1/devices/challenge",new JSONObject().put("device_id",id),challenge->saveNext(commands,0));
         }catch(Exception e){fail(e.getMessage()==null?"Проверьте поля настройки.":e.getMessage());}
@@ -170,7 +165,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     private void saveNext(List<String> commands,int index) {
         if(index==commands.size()) {
             send("GET CONFIG",c->{Map<String,String> read=Protocol.fields(c);
-                if(!"1".equals(read.get("owner_set")) || !record.getSelectedItem().toString().equals(read.get("record")) || !upload.getSelectedItem().toString().equals(read.get("send")) || !(roaming.isChecked()?"1":"0").equals(read.get("roaming"))) {fail("Настройки не совпали с прочитанными. Повторите настройку.");return;}
+                if(!"1".equals(read.get("owner_set")) || !(roaming.isChecked()?"1":"0").equals(read.get("roaming"))) {fail("Настройки не совпали с прочитанными. Повторите настройку.");return;}
                 send("GET NETWORK",n->{Map<String,String> readNetwork=Protocol.fields(n);if(!BackendClient.BASE_URL.equals(readNetwork.get("server")) || !apn.getText().toString().trim().equals(readNetwork.get("apn"))) {fail("Трекер не сохранил параметры связи.");return;}claim();});});return;
         }
         state("Сохраняю настройки на трекере…");boolean first=setup;
@@ -202,7 +197,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     private void rememberDraft() {
         if(!formVisible || completed || drafts==null || id.isEmpty())return;
         try {
-            JSONObject draft=new JSONObject().put("name",name.getText()).put("sim",sim.getText()).put("apn",apn.getText()).put("user",user.getText()).put("pass",pass.getText()).put("roaming",roaming.isChecked()).put("record",record.getSelectedItem().toString()).put("upload",upload.getSelectedItem().toString());
+            JSONObject draft=new JSONObject().put("name",name.getText()).put("sim",sim.getText()).put("apn",apn.getText()).put("user",user.getText()).put("pass",pass.getText()).put("roaming",roaming.isChecked());
             if(setup && owner!=null && pin!=null)draft.put("owner",owner.getText()).put("pin",pin.getText());
             drafts.save(BackendClient.BASE_URL+":"+userID+":"+id,draft.toString());
         }catch(Exception e){state("Не удалось сохранить черновик. Не закрывайте форму до завершения настройки.");}
@@ -212,11 +207,9 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
             String saved=drafts.load(BackendClient.BASE_URL+":"+userID+":"+id);if(saved==null)return;JSONObject d=new JSONObject(saved);
             name.setText(d.optString("name"));sim.setText(d.optString("sim"));apn.setText(d.optString("apn"));user.setText(d.optString("user"));pass.setText(d.optString("pass"));roaming.setChecked(d.optBoolean("roaming"));
             if(setup){owner.setText(d.optString("owner"));pin.setText(d.optString("pin"));}
-            selectInterval(record,d.optString("record"));selectInterval(upload,d.optString("upload"));
             state("Восстановлен ваш черновик. Проверьте настройки перед сохранением.");
         }catch(Exception e){state("Черновик недоступен. Показаны настройки устройства.");}
     }
-    private void selectInterval(Spinner spinner,String value) {for(int i=0;i<spinner.getCount();i++)if(value.equals(spinner.getItemAtPosition(i).toString())){spinner.setSelection(i);return;}}
     @Override protected void onPause() {rememberDraft();super.onPause();}
     @Override protected void onDestroy() {closed=true;if(ble!=null)ble.close();if(key!=null)Arrays.fill(key,(byte)0);worker.shutdownNow();super.onDestroy();}
 }

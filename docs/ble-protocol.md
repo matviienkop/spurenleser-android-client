@@ -54,3 +54,12 @@ are bound to account and device. An already claimed device cannot be taken by a
 second account. Same-owner retries succeed without modifying existing metadata.
 A lost setup response requires reconnecting; the phone saves its generated BLE
 key before writing ownership, so it can recover the connection.
+
+## Firmware 0.5.0 power policy
+
+GET CONFIG and GET SETTINGS retain record/send for old readers, now both reflecting
+the automatic cycle. They also return power=auto, cycle, battery_mv and
+battery_percent (-1 if unavailable). STATUS adds the same fields. Interval SET
+commands are rejected atomically; clients must remove manual interval controls.
+Deep sleep disconnects BLE. Reset opens a two-minute configuration window when
+Bluetooth is enabled; timer wakes run one measurement/upload cycle.
