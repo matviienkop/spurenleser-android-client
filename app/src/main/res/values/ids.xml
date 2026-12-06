@@ -1,0 +1,5 @@
+<resources>
+    <item name="nav_map" type="id"/>
+    <item name="nav_history" type="id"/>
+    <item name="nav_devices" type="id"/>
+</resources>

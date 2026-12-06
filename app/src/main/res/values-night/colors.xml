@@ -1,0 +1,33 @@
+<resources>
+    <color name="teal_primary">#83D5CB</color>
+    <color name="teal_on_primary">#003732</color>
+    <color name="teal_primary_container">#00504A</color>
+    <color name="teal_on_primary_container">#A5F1E7</color>
+    <color name="teal_secondary">#B9CCC8</color>
+    <color name="teal_on_secondary">#243330</color>
+    <color name="teal_secondary_container">#3A4B48</color>
+    <color name="teal_on_secondary_container">#D5E5E1</color>
+    <color name="teal_tertiary">#B2CEC0</color>
+    <color name="teal_on_tertiary">#1E352C</color>
+    <color name="teal_tertiary_container">#354C42</color>
+    <color name="teal_on_tertiary_container">#CEEADD</color>
+    <color name="teal_error">#FFB4AB</color>
+    <color name="teal_on_error">#690005</color>
+    <color name="teal_error_container">#93000A</color>
+    <color name="teal_on_error_container">#FFDAD6</color>
+    <color name="teal_surface">#101615</color>
+    <color name="teal_on_surface">#E0E4E2</color>
+    <color name="teal_surface_variant">#404947</color>
+    <color name="teal_on_surface_variant">#C0C9C6</color>
+    <color name="teal_outline">#89938F</color>
+    <color name="teal_outline_variant">#404947</color>
+    <color name="teal_surface_inverse">#E0E4E2</color>
+    <color name="teal_on_surface_inverse">#2D3231</color>
+    <color name="teal_surface_container_lowest">#0B100F</color>
+    <color name="teal_surface_container_low">#151B1A</color>
+    <color name="teal_surface_container">#1B2220</color>
+    <color name="teal_surface_container_high">#252C2A</color>
+    <color name="teal_surface_container_highest">#303735</color>
+    <color name="teal_surface_dim">#101615</color>
+    <color name="teal_surface_bright">#363E3B</color>
+</resources>

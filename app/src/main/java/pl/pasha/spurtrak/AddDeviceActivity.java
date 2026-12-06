@@ -2,7 +2,10 @@ package pl.pasha.spurtrak;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.*;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.textfield.TextInputEditText;
 import android.bluetooth.BluetoothDevice;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -18,7 +21,7 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 @SuppressLint("MissingPermission")
-public final class AddDeviceActivity extends Activity implements BleClient.Listener {
+public final class AddDeviceActivity extends SecureActivity implements BleClient.Listener {
     private BleClient ble;
     private KeyStore keys,drafts;
     private String userID="";
@@ -28,7 +31,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     private LinearLayout body, found;
     private TextView status;
     private EditText name,owner,pin,sim,apn,user,pass;
-    private Switch roaming;
+    private MaterialSwitch roaming;
     private Button submit;
     private String session="",id="",nonce="";
     private byte[] key;
@@ -39,7 +42,6 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         try {
             if(!DashboardActivity.hasSession(this)) {finish();return;}
             String saved=new KeyStore(this,"spurtrak-account-v1","account_session").load(BackendClient.BASE_URL);
@@ -51,14 +53,18 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
     private void page(String title) {
         formVisible=false;
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),0,dp(16),0);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Design.surface(this));root.setPadding(dp(16),0,dp(16),0);
         root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(dp(16)+i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),dp(16)+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
-        ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));setContentView(root);
+        ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,dp(16),0,dp(24));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));setContentView(root);
         label(title,24);status=label("",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     }
-    private TextView label(String text,int size) {TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setPadding(0,dp(8),0,dp(8));body.addView(v);return v;}
-    private Button button(String text,Runnable action) {Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setMinHeight(dp(48));body.addView(b);b.setOnClickListener(v->action.run());return b;}
-    private EditText field(String label,String value,int type) {TextView caption=label(label,16);EditText v=new EditText(this);v.setId(View.generateViewId());caption.setLabelFor(v.getId());v.setInputType(type);v.setSingleLine(true);v.setSaveEnabled(false);v.setText(value);body.addView(v);return v;}
+    private TextView label(String text,int size) {TextView v=new TextView(this);v.setText(text);v.setTextAppearance(size>=24?com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall:com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);v.setTextColor(Design.onSurface(this));v.setPadding(0,dp(8),0,dp(8));body.addView(v);return v;}
+    private Button button(String text,Runnable action) {Button b=new MaterialButton(this);b.setText(text);b.setAllCaps(false);b.setMinHeight(dp(48));LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.setMargins(0,dp(4),0,dp(4));body.addView(b,layout);b.setOnClickListener(v->action.run());return b;}
+    private EditText field(String label,String value,int type) {
+        TextInputLayout input=new TextInputLayout(this);input.setHint(label);input.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        TextInputEditText v=new TextInputEditText(input.getContext());v.setId(View.generateViewId());v.setInputType(type);v.setSingleLine(true);v.setSaveEnabled(false);v.setText(value);
+        input.addView(v,new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.setMargins(0,dp(8),0,dp(8));body.addView(input,layout);return v;
+    }
     private void searchPage() {
         page("Добавить трекер");label("Включите трекер и держите его рядом. Интернет нужен телефону для привязки к аккаунту.",16);
         button("Найти по Bluetooth",this::scan);found=new LinearLayout(this);found.setOrientation(LinearLayout.VERTICAL);body.addView(found);button("Назад к карте",this::finish);
@@ -73,7 +79,7 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {super.onRequestPermissionsResult(code,permissions,grants);if(code==1 && grants.length>0 && Arrays.stream(grants).allMatch(g->g==PackageManager.PERMISSION_GRANTED))scan();else state("Для поиска разрешите доступ к Bluetooth в настройках Android.");}
     @Override public void state(String value) {if(!closed)status.setText(value);}
     @Override public void found(BluetoothDevice device,String title) {
-        Button item=new Button(this);item.setText(title+" · "+device.getAddress().substring(12));item.setAllCaps(false);found.addView(item);
+        Button item=new MaterialButton(this);item.setText(title+" · "+device.getAddress().substring(12));item.setAllCaps(false);found.addView(item);
         item.setOnClickListener(v->{if(busy)return;busy=true;ble.connect(device);});
     }
     @Override public void connected() {busy=false;handshake(this::readDevice);}
@@ -131,8 +137,8 @@ public final class AddDeviceActivity extends Activity implements BleClient.Liste
         user=field("Логин APN (необязательно)",text(network,"user"),InputType.TYPE_CLASS_TEXT);
         pass=field("Пароль APN (пусто — сохранить прежний)","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         provider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int index,long item){if(index>0){ProviderCatalog.Profile profile=ProviderCatalog.POLAND[index];apn.setText(profile.apn());user.setText(profile.username());pass.setText(profile.password());}}});
-        roaming=new Switch(this);roaming.setText("Мобильные данные в роуминге");roaming.setChecked("1".equals(config.get("roaming")));body.addView(roaming);
-        label("При заряде от 50%: в движении координаты каждые 30 сек., отправка раз в 2 мин.; на стоянке — раз в 5 мин. Ниже 50% — раз в 15 мин. При внешнем питании на стоянке — раз в 2 мин.",14);
+        roaming=new MaterialSwitch(this);roaming.setText("Мобильные данные в роуминге");roaming.setMinHeight(dp(56));roaming.setChecked("1".equals(config.get("roaming")));body.addView(roaming);
+        label("При заряде от 50%: в движении координаты каждые 30 сек., отправка раз в 2 мин.; на стоянке — раз в 5 мин. Ниже 50% — раз в 15 мин. При внешнем питании координаты каждые 30 сек., отправка раз в 2 мин.",14);
         label("Адрес сервера приложения будет передан трекеру: "+BackendClient.BASE_URL+". Координаты появятся после выхода устройства в интернет.",14);
         submit=button("Сохранить и добавить",this::save);
         button("Вернуться к поиску",()->{if(!busy){rememberDraft();ble.disconnect();searchPage();}});

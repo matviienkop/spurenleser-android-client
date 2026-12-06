@@ -2,11 +2,15 @@ package pl.pasha.spurtrak;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.*;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.textfield.TextInputEditText;
 import android.bluetooth.BluetoothDevice;
 import android.content.*;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.*;
 import android.text.InputType;
@@ -19,7 +23,7 @@ import java.time.Instant;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 
-public final class MainActivity extends Activity implements BleClient.Listener {
+public final class MainActivity extends SecureActivity implements BleClient.Listener {
     private final BackendClient remoteApi=new BackendClient();
     private final String remoteOrigin=BackendClient.BASE_URL;
     private final ExecutorService remoteWorker=Executors.newSingleThreadExecutor();
@@ -42,7 +46,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     private Button connectShortcut;
     private TextView connection, feedback, location, catalogNote, confirmed, pinState, keyHelp, apnPasswordState;
     private Button unlock, disconnectButton, refreshLocationButton, readSettingsButton;
-    private Switch renewKey;
+    private MaterialSwitch renewKey;
     private final List<View> settingControls = new ArrayList<>();
     private final EditText[] trustedPhones = new EditText[4];
     private boolean settingsLoaded, hasSnapshot;
@@ -52,7 +56,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     private String savedOwner = "";
     private EditText owner, pin, accessKey, apn, apnUser, apnPass, server;
     private Spinner provider;
-    private Switch bluetooth, roaming;
+    private MaterialSwitch bluetooth, roaming;
     private WebView map;
     private KeyStore keyStore;
     private byte[] key;
@@ -81,13 +85,12 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             remoteFailure=cache.getString("failure","");remotePending=cache.getString("pending","");remoteReceived=cache.getString("received","");remoteLast=cache.getString("snapshot_id","");
         }catch(Exception error){finish();return;}
 
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(245,248,247));setContentView(root);
+        root.setBackgroundColor(Design.surface(this));setContentView(root);
         root.setOnApplyWindowInsetsListener((view,insets)->{
             view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;
         });
-        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),dp(8));root.addView(content);
+        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(16),dp(8),dp(16),dp(8));root.addView(content);
         button("‹ К карте трекеров", this::finish);
         title("Настройки трекера");
         connection=label("Нет подключения");
@@ -98,7 +101,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         LinearLayout tabs=new LinearLayout(this);root.addView(tabs);
         String[] names={"Карта","Настройки","Подключение"};
         for(int i=0;i<names.length;i++) {
-            final int index=i;Button tab=new Button(this);tab.setText(names[i]);tab.setTextSize(13);tab.setAllCaps(false);
+            final int index=i;Button tab=new MaterialButton(this);tab.setText(names[i]);tab.setTextSize(13);tab.setAllCaps(false);tab.setPadding(dp(8),0,dp(8),0);tab.setMinimumWidth(0);
             tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(56),1));navigation.add(tab);tab.setOnClickListener(v->showPage(index));
         }
         content=connectionPage;
@@ -166,11 +169,11 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         if(remoteAvailable())remoteSync("GET SETTINGS");
     }
     private LinearLayout page(LinearLayout parent) {
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(20),dp(8),dp(20),dp(24));parent.addView(page);return page;
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(16),dp(8),dp(16),dp(24));parent.addView(page);return page;
     }
     private void showPage(int index) {
         mapPage.setVisibility(index==0?View.VISIBLE:View.GONE);settingsPage.setVisibility(index==1?View.VISIBLE:View.GONE);connectionPage.setVisibility(index==2?View.VISIBLE:View.GONE);
-        for(int i=0;i<navigation.size();i++) {navigation.get(i).setTextColor(i==index?Color.WHITE:Color.rgb(21,66,61));navigation.get(i).setBackgroundTintList(android.content.res.ColorStateList.valueOf(i==index?Color.rgb(21,105,95):Color.rgb(232,239,237)));}
+        for(int i=0;i<navigation.size();i++) {navigation.get(i).setSelected(i==index);navigation.get(i).setTextColor(Design.color(this,i==index?com.google.android.material.R.attr.colorOnSecondaryContainer:com.google.android.material.R.attr.colorOnSurfaceVariant));navigation.get(i).setBackgroundTintList(android.content.res.ColorStateList.valueOf(Design.color(this,i==index?com.google.android.material.R.attr.colorSecondaryContainer:com.google.android.material.R.attr.colorSurface)));}
         pageScroll.scrollTo(0,0);
     }
     private void section(String name,String description) {
@@ -180,15 +183,19 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             boolean open=sections.get(index).getVisibility()!=View.VISIBLE;
             for(int i=0;i<sections.size();i++) {sections.get(i).setVisibility(open && i==index?View.VISIBLE:View.GONE);sectionHeaders.get(i).setText(sectionHeaders.get(i).getTag()+ (open && i==index?"  ▴":"  ▾"));}
         });
-        header.setTag(name);sectionHeaders.add(header);
-        LinearLayout section=new LinearLayout(this);section.setOrientation(LinearLayout.VERTICAL);section.setPadding(dp(12),dp(8),dp(12),dp(16));section.setBackgroundColor(Color.WHITE);
+        header.setTag(name);header.setTextColor(Design.onSurface(this));header.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Design.color(this,com.google.android.material.R.attr.colorSurfaceContainerHigh)));sectionHeaders.add(header);
+        LinearLayout section=new LinearLayout(this);section.setOrientation(LinearLayout.VERTICAL);section.setPadding(dp(16),dp(16),dp(16),dp(24));section.setBackgroundColor(Design.color(this,com.google.android.material.R.attr.colorSurfaceContainerLow));
         settingsPage.addView(section);sections.add(section);section.setVisibility(View.GONE);content=section;label(description);
     }
     private int dp(int value) { return (int)(value*getResources().getDisplayMetrics().density); }
-    private void title(String value) { TextView view=label(value);view.setTextSize(23);view.setTextColor(Color.rgb(21,66,61));view.setPadding(0,dp(8),0,dp(12)); }
-    private TextView label(String value) { TextView view=new TextView(this);view.setText(value);view.setTextSize(15);view.setPadding(0,dp(5),0,dp(5));content.addView(view);return view; }
-    private EditText field(String hint,int type) { TextView caption=label(hint);EditText view=new EditText(this);view.setHint("");view.setTag(caption);view.setInputType(type);view.setSingleLine(true);view.setSaveEnabled(false);content.addView(view);return view; }
-    private Button button(String text,Runnable action) { Button view=new Button(this);view.setText(text);view.setAllCaps(false);view.setOnClickListener(v->action.run());content.addView(view);return view; }
+    private void title(String value) { TextView view=label(value);view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);view.setTextColor(Design.onSurface(this));view.setPadding(0,dp(8),0,dp(12)); }
+    private TextView label(String value) { TextView view=new TextView(this);view.setText(value);view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);view.setTextColor(Design.onSurface(this));view.setPadding(0,dp(8),0,dp(8));content.addView(view);return view; }
+    private EditText field(String hint,int type) {
+        TextInputLayout input=new TextInputLayout(this);input.setHint(hint);input.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        TextInputEditText view=new TextInputEditText(input.getContext());view.setId(View.generateViewId());view.setTag(input);view.setInputType(type);view.setSingleLine(true);view.setSaveEnabled(false);
+        input.addView(view,new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.setMargins(0,dp(8),0,dp(8));content.addView(input,layout);return view;
+    }
+    private Button button(String text,Runnable action) { Button view=new MaterialButton(this);view.setText(text);view.setAllCaps(false);view.setMinHeight(dp(48));view.setOnClickListener(v->action.run());LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.setMargins(0,dp(4),0,dp(4));content.addView(view,layout);return view; }
     private Button settingsButton(String text,Runnable action) {
         Button view=button(text,()->{if((!remoteAvailable() || (!remoteWriting && remoteDeferred==null)) && (settingsLoaded || (!ble.ready() && hasSnapshot))) action.run();else state("Сначала прочитайте настройки устройства");});
         settingControls.add(view);return view;
@@ -239,9 +246,9 @@ public final class MainActivity extends Activity implements BleClient.Listener {
                 } else save(command.toString());
             };
             if((!savedOwner.isEmpty() && !number.equals(savedOwner)) || renewKey.isChecked()) {
-                new AlertDialog.Builder(this).setTitle("Изменить доступ?")
+                showProtectedDialog(new MaterialAlertDialogBuilder(this).setTitle("Изменить доступ?")
                     .setMessage("При смене владельца прежний номер потеряет права владельца. При обновлении ключа другие приложения потребуется подключить заново.")
-                    .setPositiveButton("Сохранить",(dialog,which)->submit.run()).setNegativeButton("Отмена",null).show();
+                    .setPositiveButton("Сохранить",(dialog,which)->submit.run()).setNegativeButton("Отмена",null));
             } else submit.run();
         } catch(Exception e) {state(e.getMessage());}
     }
@@ -259,13 +266,13 @@ public final class MainActivity extends Activity implements BleClient.Listener {
                 command.append(" SERVER ").append(value);
             }
             if(!bluetooth.isChecked() && "ON".equals(savedSettings.get("BT"))) {
-                new AlertDialog.Builder(this).setTitle("Сохранить и выключить Bluetooth?")
+                showProtectedDialog(new MaterialAlertDialogBuilder(this).setTitle("Сохранить и выключить Bluetooth?")
                     .setMessage("Соединение прервётся. Включить Bluetooth обратно можно через сервер или по SMS: SET BT ON.")
-                    .setPositiveButton("Сохранить",(dialog,which)->save(command.toString())).setNegativeButton("Отмена",null).show();
+                    .setPositiveButton("Сохранить",(dialog,which)->save(command.toString())).setNegativeButton("Отмена",null));
             } else save(command.toString());
         } catch(Exception e) {state(e.getMessage());}
     }
-    private Switch toggle(String text) { Switch view=new Switch(this);view.setText(text);view.setPadding(0,dp(10),0,dp(10));content.addView(view);return view; }
+    private MaterialSwitch toggle(String text) { MaterialSwitch view=new MaterialSwitch(this);view.setText(text);view.setMinHeight(dp(56));view.setPadding(0,dp(12),0,dp(12));content.addView(view);return view; }
     private static String token(String text,int max) {
         String value=text.trim();if(value.isEmpty() || value.length()>max || !value.matches("[!-~]+")) throw new IllegalArgumentException("Проверьте поле: только латиница без пробелов, до "+max+" символов");return value;
     }
@@ -284,7 +291,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         feedback.setText(value);feedback.setVisibility(View.VISIBLE);
     }
     @Override public void found(BluetoothDevice device,String name) {
-        Button button=new Button(this);button.setText(name);button.setAllCaps(false);devices.addView(button);button.setOnClickListener(v->ble.connect(device));
+        Button button=new MaterialButton(this);button.setText(name);button.setAllCaps(false);devices.addView(button);button.setOnClickListener(v->ble.connect(device));
     }
     @Override public void connected() {lastLat=Double.NaN;lastLon=Double.NaN;map.loadUrl("about:blank");map.setVisibility(View.GONE);location.setText("Получаем положение трекера…");connection.setText("Подключено по Bluetooth");settingsLoaded=false;hasSnapshot=false;savedSettings.clear();profileAddress=ble.deviceAddress();owner.setText("");for(EditText field:trustedPhones) field.setText("");confirmed.setText("Загрузка настроек…");handshake(keyStore.load(ble.deviceAddress()));}
     @Override public void disconnected() {clearKey();nonce=null;salt=null;setup=false;authenticated=false;jobs.clear();busy=false;settingsLoaded=false;updateAccessUi();confirmed.setText(remoteAvailable()?"Сохранённые настройки · ожидают обновления с платы" : "Нет подключения. Показаны последние настройки. Изменения можно отправить по SMS.");if(remoteAvailable())remoteSync("GET SETTINGS"); if (!Double.isNaN(lastLat)) location.append("\nСвязь прервана. На карте последняя полученная позиция.");}
@@ -480,11 +487,12 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     }
     private void offerSms(String command) {
         try {Protocol.requireSingleSms(command);} catch(IllegalArgumentException e) {state(e.getMessage());return;}
-        EditText number=new EditText(this);number.setInputType(InputType.TYPE_CLASS_PHONE);
-        number.setHint("Номер SIM трекера · +48…");number.setText(cache.getString("sms_"+profileAddress,""));number.setSaveEnabled(false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Отправить изменения по SMS?")
+        TextInputLayout phoneInput=new TextInputLayout(this);phoneInput.setHint("Номер SIM трекера · +48…");phoneInput.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);phoneInput.setPadding(dp(24),dp(8),dp(24),0);
+        EditText number=new TextInputEditText(phoneInput.getContext());number.setSingleLine(true);number.setInputType(InputType.TYPE_CLASS_PHONE);phoneInput.addView(number);
+        number.setText(cache.getString("sms_"+profileAddress,""));number.setSaveEnabled(false);
+        AlertDialog dialog=new MaterialAlertDialogBuilder(this).setTitle("Отправить изменения по SMS?")
             .setMessage("Нет соединения с трекером. Можно отправить изменения по SMS с телефона владельца. Отправку подтвердите в SMS-приложении, затем дождитесь ответа трекера.")
-            .setView(number).setPositiveButton("Подготовить SMS",null).setNegativeButton("Отмена",null).create();
+            .setView(phoneInput).setPositiveButton("Подготовить SMS",null).setNegativeButton("Отмена",null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             try {
                 String target=Protocol.phone(number.getText().toString());
@@ -495,7 +503,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             } catch(ActivityNotFoundException e) {number.setError("На этом устройстве нет SMS-приложения");}
               catch(IllegalArgumentException e) {number.setError(e.getMessage());}
         }));
-        dialog.show();
+        showProtectedDialog(dialog);
     }
     @SuppressLint("SetJavaScriptEnabled")
     private void configureMap() {

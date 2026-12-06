@@ -1,7 +1,10 @@
 package pl.pasha.spurtrak;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.os.Bundle;
 import com.google.android.gms.maps.*;
 import com.google.android.gms.maps.model.*;
@@ -15,28 +18,36 @@ final class GoogleTrackerMap {
     private final Map<String,LatLng> locations = new HashMap<>();
     private JSONArray route = new JSONArray();
     private Marker cursor;
-    private int cursorIndex=-1;
-    private String routeKey="";
+    private BitmapDescriptor selectedMarker;
+    private BitmapDescriptor neutralMarker;
+    private BitmapDescriptor routeMarker;
+    private int routeColor;
     private boolean destroyed;
     GoogleTrackerMap(Activity activity,Runnable ready) {
         view = new MapView(activity); view.onCreate(null);
         view.getMapAsync(result -> {
             if (destroyed) return;
-            map = result; map.getUiSettings().setMapToolbarEnabled(false); map.getUiSettings().setZoomControlsEnabled(true);
+            map = result;
+            boolean night=(activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            map.setMapStyle(MapStyleOptions.loadRawResourceStyle(activity,night?R.raw.map_dark:R.raw.map_light));
+            selectedMarker=markerIcon(activity,Design.primary(activity));
+            neutralMarker=markerIcon(activity,Design.color(activity,com.google.android.material.R.attr.colorOutline));
+            routeMarker=markerIcon(activity,Design.color(activity,com.google.android.material.R.attr.colorSecondary));
+            routeColor=Design.primary(activity);
+            map.getUiSettings().setMapToolbarEnabled(false); map.getUiSettings().setZoomControlsEnabled(true);
             map.setOnMapLoadedCallback(() -> android.util.Log.d("SpurtrakMap", "Google map tiles loaded"));
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(50,20),4)); ready.run();
         });
     }
     void padding(int top,int bottom) { if(map!=null)map.setPadding(0,top,0,bottom); }
-    void render(JSONArray markers,String selected,JSONArray points,boolean fit) {
+    void render(JSONArray markers,String selected,JSONArray points,boolean fit,int cursorIndex) {
         if (map==null) return;
-        String key=selected+points.length()+points.optJSONArray(0)+points.optJSONArray(points.length()-1); if(!key.equals(routeKey))cursorIndex=-1; routeKey=key;
         map.clear(); cursor=null; locations.clear(); route=points;
         List<LatLng> bounds = new ArrayList<>();
         for(int i=0;i<markers.length();i++) {
             JSONObject marker=markers.optJSONObject(i); LatLng position=new LatLng(marker.optDouble("lat"),marker.optDouble("lon"));
             locations.put(marker.optString("id"),position); bounds.add(position);
-            map.addMarker(new MarkerOptions().position(position).title(marker.optString("name")).icon(BitmapDescriptorFactory.defaultMarker(marker.optString("id").equals(selected) ? BitmapDescriptorFactory.HUE_GREEN : BitmapDescriptorFactory.HUE_AZURE)));
+            map.addMarker(new MarkerOptions().position(position).title(marker.optString("name")).icon(marker.optString("id").equals(selected) ? selectedMarker : neutralMarker));
         }
         if(points.length()>0) {
             bounds.clear(); List<LatLng> segment=new ArrayList<>(); Instant previous=null;
@@ -46,8 +57,8 @@ final class GoogleTrackerMap {
                 segment.add(position); bounds.add(position); previous=at;
             }
             line(segment);
-            map.addMarker(new MarkerOptions().position(bounds.get(0)).title("Начало маршрута").icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)));
-            map.addMarker(new MarkerOptions().position(bounds.get(bounds.size()-1)).title("Конец маршрута"));
+            map.addMarker(new MarkerOptions().position(bounds.get(0)).title("Начало маршрута").icon(selectedMarker));
+            map.addMarker(new MarkerOptions().position(bounds.get(bounds.size()-1)).title("Конец маршрута").icon(neutralMarker));
         }
         if(cursorIndex>=0)point(cursorIndex,false);
         if(fit && !bounds.isEmpty()) view.post(() -> {
@@ -57,14 +68,25 @@ final class GoogleTrackerMap {
             if(map.getCameraPosition().zoom>16)map.moveCamera(CameraUpdateFactory.zoomTo(16));
         });
     }
-    private void line(List<LatLng> points) { if(points.size()>1)map.addPolyline(new PolylineOptions().addAll(points).color(Color.rgb(20,107,224)).width(9)); }
+    private BitmapDescriptor markerIcon(Activity activity,int color) {
+        float density=activity.getResources().getDisplayMetrics().density;
+        int size=Math.round(24*density);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        float center=size/2f,radius=9*density;
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);canvas.drawCircle(center,center,radius+2*density,paint);
+        paint.setColor(color);canvas.drawCircle(center,center,radius,paint);
+        paint.setColor(Color.WHITE);canvas.drawCircle(center,center,2*density,paint);
+        return BitmapDescriptorFactory.fromBitmap(bitmap);
+    }
+    private void line(List<LatLng> points) { if(points.size()>1)map.addPolyline(new PolylineOptions().addAll(points).color(routeColor).width(9)); }
     void focus(String id) { if(map!=null && locations.containsKey(id))map.animateCamera(CameraUpdateFactory.newLatLngZoom(locations.get(id),16)); }
     void point(int index) { point(index,true); }
     private void point(int index,boolean pan) {
-        cursorIndex=index;
         if(map==null)return; JSONArray point=route.optJSONArray(index); if(point==null)return;
         LatLng position=new LatLng(point.optDouble(0),point.optDouble(1)); if(cursor!=null)cursor.remove();
-        cursor=map.addMarker(new MarkerOptions().position(position).title("Точка маршрута").icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_VIOLET))); if(pan)map.animateCamera(CameraUpdateFactory.newLatLng(position));
+        cursor=map.addMarker(new MarkerOptions().position(position).title("Точка маршрута").icon(routeMarker)); if(pan)map.animateCamera(CameraUpdateFactory.newLatLng(position));
     }
     void start() { view.onStart(); }
     void resume() { view.onResume(); }
