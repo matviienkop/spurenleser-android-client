@@ -1,5 +1,7 @@
 # Spurtrak Android
 
+[Project board](https://github.com/users/matviienkop/projects/2)
+
 Part of [Spurtrak](https://github.com/matviienkop/spurtrak). See the project repository for architecture, hardware and links to the other components.
 
 Native Android application 0.10.2 for the LILYGO T-SIM7000G tracker. Android 8.0/API 26 or newer. This repository contains the Android client for Spurtrak.
