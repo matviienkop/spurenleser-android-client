@@ -8,7 +8,7 @@ for the OpenStreetMap renderer.
 
 | Component | Responsibility |
 | --- | --- |
-| `SpurtrakApplication` | Restores the app server and registers the app-lock lifecycle |
+| `SpurenleserApplication` | Restores the app server and registers the app-lock lifecycle |
 | `DashboardActivity` | Account gate, Map/History/Devices, remote data and device actions |
 | `AccountPanel` | Login, registration, Google chooser, password changes and logout |
 | `AddDeviceActivity` | BLE discovery, commissioning, readback and account attachment |
@@ -19,7 +19,7 @@ for the OpenStreetMap renderer.
 | `KeyStore` | Android Keystore-backed AES-GCM storage for local secrets |
 | `AppLock`, `AppLockState`, `SecureActivity`, `UnlockActivity` | Optional local unlock and protected activity lifecycle |
 
-Sources live under [app/src/main/java/pl/pasha/spurtrak](../app/src/main/java/pl/pasha/spurtrak).
+Sources live under [app/src/main/java/pl/pasha/spurenleser](../app/src/main/java/pl/pasha/spurenleser).
 
 ## Server and device identity
 

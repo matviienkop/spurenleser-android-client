@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.content.Context;
 import android.util.TypedValue;

@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.app.Activity;
 import android.os.CancellationSignal;
@@ -51,9 +51,9 @@ final class AccountPanel {
     AccountPanel(Activity activity, LinearLayout parent, boolean profile, java.util.function.Consumer<String> signedIn, Runnable signedOut) {
         this.profile = profile; this.signedIn = signedIn; this.signedOut = signedOut;
         this.activity = activity; this.parent = parent;
-        store = new KeyStore(activity, "spurtrak-account-v1", "account_session");
+        store = new KeyStore(activity, "spurenleser-account-v1", "account_session");
         TextView title = label(profile ? "Профиль" : "Добро пожаловать"); title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineMedium);
-        label(profile ? "Управление аккаунтом Spurtrak" : "Войдите, чтобы видеть свои трекеры и маршруты");
+        label(profile ? "Управление аккаунтом Spurenleser" : "Войдите, чтобы видеть свои трекеры и маршруты");
         status = label("Вход не выполнен");
         Button googleButton = button("Войти через Google", this::google);
         googleButton.setVisibility(profile ? View.GONE : View.VISIBLE);

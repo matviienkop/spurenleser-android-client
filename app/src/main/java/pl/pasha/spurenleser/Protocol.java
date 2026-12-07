@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;

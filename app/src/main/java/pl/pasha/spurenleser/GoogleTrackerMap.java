@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
@@ -35,7 +35,7 @@ final class GoogleTrackerMap {
             routeMarker=markerIcon(activity,Design.color(activity,com.google.android.material.R.attr.colorSecondary));
             routeColor=Design.primary(activity);
             map.getUiSettings().setMapToolbarEnabled(false); map.getUiSettings().setZoomControlsEnabled(true);
-            map.setOnMapLoadedCallback(() -> android.util.Log.d("SpurtrakMap", "Google map tiles loaded"));
+            map.setOnMapLoadedCallback(() -> android.util.Log.d("SpurenleserMap", "Google map tiles loaded"));
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(50,20),4)); ready.run();
         });
     }

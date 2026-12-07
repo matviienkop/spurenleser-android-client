@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -33,7 +33,7 @@ public final class UnlockActivity extends AppCompatActivity {
         int padding = Math.round(24 * getResources().getDisplayMetrics().density);
         content.setPadding(padding, padding, padding, padding);
         TextView title = new TextView(this);
-        title.setText(changingSetting ? "Вход по отпечатку" : "Spurtrak заблокирован");
+        title.setText(changingSetting ? "Вход по отпечатку" : "Spurenleser заблокирован");
         title.setTextSize(24);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -85,7 +85,7 @@ public final class UnlockActivity extends AppCompatActivity {
             return;
         }
         prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
-                .setTitle(changingSetting ? (enabling ? "Включить вход по отпечатку" : "Выключить вход по отпечатку") : "Вход в Spurtrak")
+                .setTitle(changingSetting ? (enabling ? "Включить вход по отпечатку" : "Выключить вход по отпечатку") : "Вход в Spurenleser")
                 .setSubtitle("Отпечаток или код блокировки телефона")
                 .setAllowedAuthenticators(AUTHENTICATORS)
                 .build());

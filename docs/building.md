@@ -23,8 +23,9 @@ adb -s YOUR_DEVICE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
 
 Use the same signing key when upgrading an existing installation. A different
 key cannot replace it in place. Uninstalling removes app data and can lose the
-saved BLE keys. The old `pl.pasha.tracker` package has separate data; this app
-does not migrate it automatically.
+saved BLE keys. Spurenleser uses the application ID `pl.pasha.spurenleser`.
+Android gives it separate storage from earlier application IDs. Sign in again
+and re-enter any local BLE keys you need.
 
 The source of the version code and name is [app/build.gradle](../app/build.gradle).
 Store publication needs a release signing configuration and the manual release
@@ -49,19 +50,19 @@ license files are bundled in the APK. Visible map tiles require internet. There
 is no bulk download or offline-region feature.
 
 For Google Maps, create a private file outside the checkout at
-`~/.config/spurtrak/secrets/android.properties`:
+`~/.config/spurenleser/secrets/android.properties`:
 
 ```properties
 GOOGLE_MAPS_API_KEY=your-restricted-android-maps-key
 ```
 
-Use `SPURTRAK_ANDROID_SECRETS_FILE` for a different file path. The environment
+Use `SPURENLESER_ANDROID_SECRETS_FILE` for a different file path. The environment
 variable `GOOGLE_MAPS_API_KEY` overrides the file value. Do not put keys in
 `local.properties` or commit them. Restrict access to the private file and its
 directory.
 
 Enable Maps SDK for Android in your Google Cloud project and restrict the key
-to that API, package `pl.pasha.spurtrak`, and the signing certificate's SHA-1.
+to that API, package `pl.pasha.spurenleser`, and the signing certificate's SHA-1.
 Find the certificate with:
 
 ```sh
@@ -76,13 +77,13 @@ See [Google's setup guide](https://developers.google.com/maps/documentation/andr
 ## Google sign-in
 
 Google sign-in is independent of the Maps key. Configure an Android OAuth client
-for the app package and signing certificate, and a Web OAuth client for the
-backend. The app obtains the Web client ID and a nonce from the backend's
+for `pl.pasha.spurenleser` and its signing certificate, and a Web OAuth client
+for the backend. The app obtains the Web client ID and a nonce from the backend's
 Google challenge endpoint. No OAuth client secret belongs in the APK.
 
 A device or emulator needs Google Play services and an account for the system
 account chooser. Configure the backend as described in its
-[documentation](https://github.com/matviienkop/spurtrak-backend#readme).
+[documentation](https://github.com/matviienkop/spurenleser-backend#readme).
 Email/password sign-in does not require Google Play services.
 
 ## Build outputs and private files

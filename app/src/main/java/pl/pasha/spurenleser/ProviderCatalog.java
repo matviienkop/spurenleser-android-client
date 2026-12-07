@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 public final class ProviderCatalog {
     public record Profile(String name, String apn, String username, String password, String source, String note) {

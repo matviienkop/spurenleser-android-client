@@ -1,11 +1,11 @@
-# Spurtrak Android
+# Spurenleser Android
 
-Spurtrak Android displays GPS trackers, recorded routes and device diagnostics. It
+Spurenleser Android displays GPS trackers, recorded routes and device diagnostics. It
 also commissions trackers over Bluetooth and manages settings through Bluetooth,
 the backend command queue or a user-confirmed SMS draft.
 
 The app uses Java Views and Material 3. It runs on Android 8.0 and newer, API 26+.
-The current version is 0.11.0. Its application ID is `pl.pasha.spurtrak`.
+The current version is 0.11.0. Its application ID is `pl.pasha.spurenleser`.
 
 ## What the app does
 
@@ -72,9 +72,9 @@ separate setup requirements. See [build and configuration](docs/building.md).
 
 ## Related projects
 
-- [Spurtrak system documentation](https://github.com/matviienkop/spurtrak)
-- [Backend](https://github.com/matviienkop/spurtrak-backend)
-- [Tracker firmware](https://github.com/matviienkop/spurtrak-firmware)
+- [Spurenleser system documentation](https://github.com/matviienkop/spurenleser)
+- [Backend](https://github.com/matviienkop/spurenleser-backend)
+- [Tracker firmware](https://github.com/matviienkop/spurenleser-firmware)
 - [Project board](https://github.com/users/matviienkop/projects/2)
 
 ## Development checks

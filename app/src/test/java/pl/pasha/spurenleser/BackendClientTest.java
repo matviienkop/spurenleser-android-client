@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import org.junit.Test;
 import static org.junit.Assert.*;

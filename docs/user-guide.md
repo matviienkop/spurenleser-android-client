@@ -43,7 +43,7 @@ Bluetooth onboarding. Portrait uses one card column, landscape two.
 
 ## Add a tracker
 
-The board must have compatible Spurtrak firmware and unique factory cloud
+The board must have compatible Spurenleser firmware and unique factory cloud
 credentials before the app can attach it to an account.
 
 1. Sign in, open Devices and tap add.
@@ -62,7 +62,7 @@ Automatic timing belongs to the firmware; onboarding has no interval controls.
 
 Operator presets are editable starting values. They do not prove LTE-M/NB-IoT
 coverage or a SIM tariff's support. The source URLs and verification date live
-in [ProviderCatalog.java](../app/src/main/java/pl/pasha/spurtrak/ProviderCatalog.java).
+in [ProviderCatalog.java](../app/src/main/java/pl/pasha/spurenleser/ProviderCatalog.java).
 
 ## Rename a tracker
 

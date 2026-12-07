@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -44,11 +44,11 @@ public final class AddDeviceActivity extends SecureActivity implements BleClient
         super.onCreate(state);
         try {
             if(!DashboardActivity.hasSession(this)) {finish();return;}
-            String saved=new KeyStore(this,"spurtrak-account-v1","account_session").load(BackendClient.BASE_URL);
+            String saved=new KeyStore(this,"spurenleser-account-v1","account_session").load(BackendClient.BASE_URL);
             session=new JSONObject(saved).getString("access_token");
             userID=new JSONObject(saved).getString("user_id");
         } catch(Exception error) {finish();return;}
-        keys=new KeyStore(this);drafts=new KeyStore(this,"spurtrak-onboarding-drafts-v1","onboarding_drafts");ble=new BleClient(this,this);searchPage();
+        keys=new KeyStore(this);drafts=new KeyStore(this,"spurenleser-onboarding-drafts-v1","onboarding_drafts");ble=new BleClient(this,this);searchPage();
     }
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
     private void page(String title) {
@@ -120,7 +120,7 @@ public final class AddDeviceActivity extends SecureActivity implements BleClient
     private void readDevice() {
         state("Читаю устройство и сохранённые настройки…");
         send("IDENTIFY",r->{identity=Protocol.fields(r);id=identity.getOrDefault("id","");
-            if(!id.matches("[0-9a-f]{12}") || !"1".equals(identity.get("cloud"))) {fail("Трекер ещё не подготовлен для Spurtrak. Требуется подготовка прошивки.");return;}
+            if(!id.matches("[0-9a-f]{12}") || !"1".equals(identity.get("cloud"))) {fail("Трекер ещё не подготовлен для Spurenleser. Требуется подготовка прошивки.");return;}
             send("GET CONFIG",c->{config=Protocol.fields(c);send("GET NETWORK",n->{network=Protocol.fields(n);form();});});
         });
     }

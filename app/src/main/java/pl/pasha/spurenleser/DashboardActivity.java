@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
@@ -76,7 +76,7 @@ public final class DashboardActivity extends SecureActivity {
     };
     static boolean hasSession(Context context) {
         try {
-            String value = new KeyStore(context, "spurtrak-account-v1", "account_session").load(BackendClient.BASE_URL);
+            String value = new KeyStore(context, "spurenleser-account-v1", "account_session").load(BackendClient.BASE_URL);
             return value != null && Instant.parse(new JSONObject(value).getString("expires_at")).isAfter(Instant.now());
         } catch (Exception error) { return false; }
     }
@@ -88,7 +88,7 @@ public final class DashboardActivity extends SecureActivity {
             restoreRoute=state.getBoolean("restore_route",false); restoreTracker=state.getBoolean("tracker_open",false);
         }
         if(!getSharedPreferences("service",MODE_PRIVATE).contains("url")) {
-            root();label(root,"Сервер Spurtrak",28);label(root,"Сначала укажите сервер, на котором находится ваш аккаунт.",16);button(root,"Указать адрес сервера",this::serverSettings);serverSettings();
+            root();label(root,"Сервер Spurenleser",28);label(root,"Сначала укажите сервер, на котором находится ваш аккаунт.",16);button(root,"Указать адрес сервера",this::serverSettings);serverSettings();
         }else login();
     }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
@@ -130,11 +130,11 @@ public final class DashboardActivity extends SecureActivity {
         closeMap();
         root(); ScrollView scroll = new ScrollView(this); root.addView(scroll);
         LinearLayout form = column(); form.setPadding(dp(24),dp(32),dp(24),dp(24)); scroll.addView(form);
-        label(form, "Spurtrak", 16);
+        label(form, "Spurenleser", 16);
         button(form,"Сервер: "+BackendClient.BASE_URL,this::serverSettings);
         account = new AccountPanel(this, form, false, value -> { token = value; dashboard(); }, this::login);
     }
-    private int tone(int attribute) { return MaterialColors.getColor(this,attribute,"Spurtrak"); }
+    private int tone(int attribute) { return MaterialColors.getColor(this,attribute,"Spurenleser"); }
     private void dashboard() {
         if (account != null) { account.close(); account = null; }
         root();
@@ -313,7 +313,7 @@ public final class DashboardActivity extends SecureActivity {
         startActivity(new Intent(this,MainActivity.class).putExtra("device_id",selected));
     }
     private void accountMenu() {
-        showProtectedDialog(new MaterialAlertDialogBuilder(this).setTitle("Spurtrak").setItems(new String[]{"Профиль","Настройки приложения"},(d,index) -> {if(index==0)profile();else applicationSettings();}));
+        showProtectedDialog(new MaterialAlertDialogBuilder(this).setTitle("Spurenleser").setItems(new String[]{"Профиль","Настройки приложения"},(d,index) -> {if(index==0)profile();else applicationSettings();}));
     }
     private void renderDevices() {
         deviceList.removeAllViews();
@@ -563,7 +563,7 @@ public final class DashboardActivity extends SecureActivity {
         mapReady = false;
         WebSettings settings = map.getSettings(); settings.setJavaScriptEnabled(true); settings.setAllowFileAccess(false); settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString()+" SpurtrakAndroid/0.6 (+https://tracker.pmat.pp.ua)");
+        settings.setUserAgentString(settings.getUserAgentString()+" SpurenleserAndroid/0.6 (+https://tracker.pmat.pp.ua)");
         CookieManager.getInstance().setAcceptThirdPartyCookies(map,false);
         map.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -621,7 +621,7 @@ public final class DashboardActivity extends SecureActivity {
                     if (closed || generation != requestGeneration) return;
                     loading = false;
                     if (error instanceof BackendClient.Failure failure && failure.status == 401) {
-                        new KeyStore(this,"spurtrak-account-v1","account_session").remove(BackendClient.BASE_URL); login();
+                        new KeyStore(this,"spurenleser-account-v1","account_session").remove(BackendClient.BASE_URL); login();
                         Toast.makeText(this,"Сеанс истёк. Войдите снова.",Toast.LENGTH_LONG).show();
                     } else onError.accept(error);
                 });

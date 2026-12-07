@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -78,7 +78,7 @@ public final class MainActivity extends SecureActivity implements BleClient.List
         cache = getSharedPreferences("settings_cache", MODE_PRIVATE);
         String requested=getIntent().getStringExtra("device_id");
         if(requested!=null && requested.matches("[0-9a-f]{12}"))try {
-            JSONObject session=new JSONObject(new KeyStore(this,"spurtrak-account-v1","account_session").load(remoteOrigin));
+            JSONObject session=new JSONObject(new KeyStore(this,"spurenleser-account-v1","account_session").load(remoteOrigin));
             remoteDevice=requested;remoteSession=session.getString("access_token");
             String scope=remoteOrigin+":"+session.getString("user_id")+":"+remoteDevice;
             cache=getSharedPreferences("remote_settings_"+Protocol.hex(java.security.MessageDigest.getInstance("SHA-256").digest(scope.getBytes(java.nio.charset.StandardCharsets.UTF_8))),MODE_PRIVATE);
@@ -507,7 +507,7 @@ public final class MainActivity extends SecureActivity implements BleClient.List
     }
     @SuppressLint("SetJavaScriptEnabled")
     private void configureMap() {
-        map.getSettings().setUserAgentString(map.getSettings().getUserAgentString()+" SpurtrakAndroid/0.4.0 (pl.pasha.spurtrak)");
+        map.getSettings().setUserAgentString(map.getSettings().getUserAgentString()+" SpurenleserAndroid/0.4.0 (pl.pasha.spurenleser)");
         map.getSettings().setJavaScriptEnabled(true);map.getSettings().setAllowFileAccess(false);map.getSettings().setAllowContentAccess(false);map.getSettings().setGeolocationEnabled(false);
         map.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptThirdPartyCookies(map,false);
