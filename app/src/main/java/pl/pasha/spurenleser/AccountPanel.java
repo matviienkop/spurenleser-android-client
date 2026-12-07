@@ -1,10 +1,13 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.app.Activity;
 import android.os.CancellationSignal;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.textfield.TextInputEditText;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -48,9 +51,9 @@ final class AccountPanel {
     AccountPanel(Activity activity, LinearLayout parent, boolean profile, java.util.function.Consumer<String> signedIn, Runnable signedOut) {
         this.profile = profile; this.signedIn = signedIn; this.signedOut = signedOut;
         this.activity = activity; this.parent = parent;
-        store = new KeyStore(activity, "spurtrak-account-v1", "account_session");
-        TextView title = label(profile ? "Профиль" : "Добро пожаловать"); title.setTextSize(28);
-        label(profile ? "Управление аккаунтом Spurtrak" : "Войдите, чтобы видеть свои трекеры и маршруты");
+        store = new KeyStore(activity, "spurenleser-account-v1", "account_session");
+        TextView title = label(profile ? "Профиль" : "Добро пожаловать"); title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineMedium);
+        label(profile ? "Управление аккаунтом Spurenleser" : "Войдите, чтобы видеть свои трекеры и маршруты");
         status = label("Вход не выполнен");
         Button googleButton = button("Войти через Google", this::google);
         googleButton.setVisibility(profile ? View.GONE : View.VISIBLE);
@@ -74,6 +77,7 @@ final class AccountPanel {
             status.setText(registering ? "Пароль: 12–72 байта. Для Google регистрация не нужна." : "Вход не выполнен");
             for (Button b : buttons) if (b.getTag() != null && b.getTag().equals("registration")) b.setText(registering ? "Уже есть аккаунт? Войти" : "Создать аккаунт");
         });
+        register.setTextColor(Design.primary(activity));register.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Design.color(activity,com.google.android.material.R.attr.colorSurfaceContainerLow)));
         register.setTag("registration"); register.setVisibility(profile ? View.GONE : View.VISIBLE);
         email.setVisibility(profile ? View.GONE : View.VISIBLE);
         ((View) email.getTag()).setVisibility(profile ? View.GONE : View.VISIBLE);
@@ -179,12 +183,14 @@ final class AccountPanel {
         };
         return "Не удалось подключиться или сохранить вход. Проверьте интернет и повторите.";
     }
-    private TextView label(String text) { TextView view = new TextView(activity); view.setText(text); view.setTextSize(16); view.setTextColor(android.graphics.Color.rgb(24,49,47)); view.setPadding(0,dp(8),0,dp(8)); parent.addView(view); return view; }
+    private TextView label(String text) { TextView view = new TextView(activity); view.setText(text); view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge); view.setTextColor(Design.onSurface(activity)); view.setPadding(0,dp(8),0,dp(8)); parent.addView(view); return view; }
     private EditText field(String caption, int type) {
-        TextView captionView = label(caption); EditText view = new EditText(activity); view.setId(View.generateViewId()); captionView.setLabelFor(view.getId()); view.setTag(captionView); view.setMinHeight(dp(48)); view.setInputType(type); view.setSingleLine(true); view.setSaveEnabled(false); parent.addView(view,new LinearLayout.LayoutParams(-1,dp(56))); return view;
+        TextInputLayout input = new TextInputLayout(activity); input.setHint(caption); input.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        TextInputEditText view = new TextInputEditText(input.getContext()); view.setId(View.generateViewId()); view.setTag(input); view.setMinHeight(dp(56)); view.setInputType(type); view.setSingleLine(true); view.setSaveEnabled(false);
+        input.addView(view,new LinearLayout.LayoutParams(-1,-2)); LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1,-2); layout.setMargins(0,dp(8),0,dp(8)); parent.addView(input,layout); return view;
     }
     private Button button(String text, Runnable action) {
-        Button view = new Button(activity); view.setText(text); view.setMinHeight(dp(48)); view.setAllCaps(false); view.setOnClickListener(v -> action.run()); parent.addView(view); buttons.add(view); return view;
+        Button view = new MaterialButton(activity); view.setText(text); view.setMinHeight(dp(48)); view.setAllCaps(false); view.setOnClickListener(v -> action.run()); LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1,-2); layout.setMargins(0,dp(4),0,dp(4)); parent.addView(view,layout); buttons.add(view); return view;
     }
     private void busy(boolean busy) { for (Button button : buttons) button.setEnabled(!busy); if (!busy) update(); }
     private void update() { if (changePassword != null) changePassword.setVisibility(!profile || token.isEmpty() ? View.GONE : View.VISIBLE); if (logout != null) logout.setVisibility(!profile || token.isEmpty() ? View.GONE : View.VISIBLE); }

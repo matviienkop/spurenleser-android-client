@@ -34,7 +34,7 @@ After owner provisioning, commands without valid signatures are rejected. The ph
 LE Secure Connections/Just Works bonding encrypts the radio channel, but commissioning has no MITM authentication. It must occur in a trusted physical setting. The separate random application key supplies command/reply authentication after commissioning. The SMS guest PIN does not authorize BLE, and a BLE bond alone is insufficient. Physical flash protection and per-phone key revocation are not yet implemented.
 
 
-## Spurtrak cloud onboarding (firmware 0.3.0)
+## Cloud onboarding
 
 `IDENTIFY` returns `OK id=<12hex> cloud=<0|1> sim_phone=<number|-> upload=1`.
 The ID uses the Wi-Fi station MAC, not the Bluetooth address. The SIM number is
@@ -55,11 +55,27 @@ second account. Same-owner retries succeed without modifying existing metadata.
 A lost setup response requires reconnecting; the phone saves its generated BLE
 key before writing ownership, so it can recover the connection.
 
-## Firmware 0.5.0 power policy
+## Automatic timing and confirmed settings
 
-GET CONFIG and GET SETTINGS retain record/send for old readers, now both reflecting
-the automatic cycle. They also return power=auto, cycle, battery_mv and
-battery_percent (-1 if unavailable). STATUS adds the same fields. Interval SET
-commands are rejected atomically; clients must remove manual interval controls.
-Deep sleep disconnects BLE. Reset opens a two-minute configuration window when
-Bluetooth is enabled; timer wakes run one measurement/upload cycle.
+`GET CONFIG` and `GET SETTINGS` retain `record` and `send` for compatible readers.
+The values describe the effective firmware policy, not editable intervals.
+Manual interval SET commands are rejected atomically.
+
+External power uses 30-second position samples and 120-second uploads regardless
+of the reported motion state. On battery at 50–100%, confirmed motion uses the
+same 30/120-second cadence; stationary operation uses a five-minute cycle.
+Below 50% or with unknown battery power, the energy-saving cycle is 15 minutes.
+Moving and external-power operation stay awake. Stationary battery cycles use
+deep sleep, which disconnects BLE. Reset opens a configuration window when BLE
+is enabled.
+
+Power source, approximate charge, movement state and settings revision are
+separate fields. Unknown charge is not zero charge. The tracker reports a full
+non-secret settings snapshot after a change; the backend keeps the latest
+confirmed revision. The app must distinguish that snapshot from local edits or
+an unacknowledged command.
+
+See the [firmware documentation](https://github.com/matviienkop/spurenleser-firmware#readme)
+for current field definitions, SMS commands and power-policy details. The
+firmware protocol is authoritative when extending a command. Update the app's
+parser and compatibility tests with any shared-contract change.

@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import android.content.Context;
 import android.security.keystore.KeyGenParameterSpec;
@@ -15,7 +15,7 @@ public final class KeyStore {
     private final String alias;
     private final String preferences;
     private final Context context;
-    public KeyStore(Context context) { this(context, "spurtrak-ble-secrets-v1", "ble_keys"); }
+    public KeyStore(Context context) { this(context, "spurenleser-ble-secrets-v1", "ble_keys"); }
     public KeyStore(Context context, String alias, String preferences) {
         this.context = context; this.alias = alias; this.preferences = preferences;
     }

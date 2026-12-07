@@ -1,4 +1,4 @@
-package pl.pasha.spurtrak;
+package pl.pasha.spurenleser;
 
 import org.json.JSONObject;
 import java.io.InputStream;

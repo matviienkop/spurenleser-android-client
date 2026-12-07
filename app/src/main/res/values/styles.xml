@@ -1,8 +1,45 @@
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="BaseAppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#167C74</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="colorPrimary">@color/teal_primary</item>
+        <item name="colorOnPrimary">@color/teal_on_primary</item>
+        <item name="colorPrimaryContainer">@color/teal_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/teal_on_primary_container</item>
+        <item name="colorSecondary">@color/teal_secondary</item>
+        <item name="colorOnSecondary">@color/teal_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/teal_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/teal_on_secondary_container</item>
+        <item name="colorTertiary">@color/teal_tertiary</item>
+        <item name="colorOnTertiary">@color/teal_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/teal_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/teal_on_tertiary_container</item>
+        <item name="colorError">@color/teal_error</item>
+        <item name="colorOnError">@color/teal_on_error</item>
+        <item name="colorErrorContainer">@color/teal_error_container</item>
+        <item name="colorOnErrorContainer">@color/teal_on_error_container</item>
+        <item name="android:colorBackground">@color/teal_surface</item>
+        <item name="colorOnBackground">@color/teal_on_surface</item>
+        <item name="colorSurface">@color/teal_surface</item>
+        <item name="colorOnSurface">@color/teal_on_surface</item>
+        <item name="colorSurfaceVariant">@color/teal_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/teal_on_surface_variant</item>
+        <item name="colorOutline">@color/teal_outline</item>
+        <item name="colorOutlineVariant">@color/teal_outline_variant</item>
+        <item name="colorSurfaceInverse">@color/teal_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/teal_on_surface_inverse</item>
+        <item name="colorSurfaceContainerLowest">@color/teal_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/teal_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/teal_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/teal_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/teal_surface_container_highest</item>
+        <item name="colorSurfaceDim">@color/teal_surface_dim</item>
+        <item name="colorSurfaceBright">@color/teal_surface_bright</item>
+        <item name="android:colorAccent">@color/teal_primary</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">#101615</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="AppTheme" parent="BaseAppTheme"/>
 </resources>
